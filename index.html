@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyperion Studio — Professional Editing Software</title>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d0d0d;--bg2:#141414;--bg3:#1a1a1a;--bg4:#222;
+  --surface:#2a2a2a;--surface2:#333;
+  --text:#e8e8e8;--text2:#aaa;--text3:#777;
+  --accent:#c0c0c0;--accent2:#fff;
+  --glow:rgba(255,255,255,.06);
+  --border:#333;
+  --radius:12px;
+  --transition:.35s cubic-bezier(.4,0,.2,1);
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);
+  line-height:1.6;overflow-x:hidden;
+}
+::selection{background:rgba(255,255,255,.15);color:#fff}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#555}
+
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+ul{list-style:none}
+
+/* ===== UTILITY ===== */
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+.section{padding:100px 0}
+.section-label{
+  text-transform:uppercase;font-size:.75rem;letter-spacing:4px;
+  color:var(--text3);margin-bottom:12px;
+  opacity:0;transform:translateY(20px);transition:var(--transition);
+}
+.section-title{
+  font-size:clamp(2rem,5vw,3.2rem);font-weight:700;color:var(--accent2);
+  margin-bottom:20px;
+  opacity:0;transform:translateY(30px);transition:var(--transition) .1s;
+}
+.section-desc{
+  font-size:1.05rem;color:var(--text2);max-width:600px;
+  opacity:0;transform:translateY(20px);transition:var(--transition) .2s;
+}
+.revealed .section-label,
+.revealed .section-title,
+.revealed .section-desc{opacity:1;transform:translateY(0)}
+
+/* ===== NAVBAR ===== */
+.navbar{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:16px 0;
+  background:rgba(13,13,13,.7);backdrop-filter:blur(20px);
+  border-bottom:1px solid transparent;
+  transition:var(--transition);
+}
+.navbar.scrolled{border-bottom-color:var(--border);padding:10px 0}
+.navbar .container{display:flex;align-items:center;justify-content:space-between}
+.logo{
+  font-size:1.4rem;font-weight:800;letter-spacing:2px;
+  text-transform:uppercase;color:var(--accent2);
+  position:relative;cursor:pointer;
+}
+.logo span{
+  background:linear-gradient(135deg,#fff 0%,#888 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo::after{
+  content:'';position:absolute;bottom:-4px;left:0;
+  width:0;height:2px;background:#fff;
+  transition:var(--transition);
+}
+.logo:hover::after{width:100%}
+
+.nav-links{display:flex;gap:32px;align-items:center}
+.nav-links a{
+  font-size:.85rem;letter-spacing:1px;text-transform:uppercase;
+  color:var(--text2);position:relative;padding:4px 0;
+  transition:color var(--transition);
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-2px;left:50%;
+  width:0;height:1.5px;background:#fff;
+  transition:var(--transition);transform:translateX(-50%);
+}
+.nav-links a:hover{color:#fff}
+.nav-links a:hover::after{width:100%}
+
+.nav-cta{
+  padding:10px 24px;border:1px solid var(--border);
+  border-radius:50px;font-size:.8rem;letter-spacing:1.5px;
+  text-transform:uppercase;color:#fff;background:transparent;
+  cursor:pointer;transition:var(--transition);position:relative;overflow:hidden;
+}
+.nav-cta::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.1),transparent);
+  opacity:0;transition:var(--transition);
+}
+.nav-cta:hover{background:rgba(255,255,255,.08);border-color:#555;transform:translateY(-1px)}
+.nav-cta:hover::before{opacity:1}
+
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.hamburger span{width:24px;height:2px;background:#fff;transition:var(--transition)}
+
+/* ===== HERO ===== */
+.hero{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;text-align:center;
+  padding-top:80px;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 40%,rgba(60,60,60,.15),transparent),
+    radial-gradient(circle at 20% 80%,rgba(80,80,80,.08),transparent),
+    radial-gradient(circle at 80% 20%,rgba(80,80,80,.08),transparent);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+  background-size:60px 60px;
+  animation:gridMove 20s linear infinite;
+}
+@keyframes gridMove{to{background-position:60px 60px}}
+
+.hero-particles{position:absolute;inset:0;pointer-events:none}
+.particle{
+  position:absolute;width:2px;height:2px;background:rgba(255,255,255,.3);
+  border-radius:50%;animation:float linear infinite;
+}
+@keyframes float{
+  0%{transform:translateY(100vh) scale(0);opacity:0}
+  10%{opacity:1}
+  90%{opacity:1}
+  100%{transform:translateY(-10vh) scale(1);opacity:0}
+}
+
+.hero-content{position:relative;z-index:2;max-width:900px;padding:0 24px}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 20px;border:1px solid var(--border);border-radius:50px;
+  font-size:.75rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text2);margin-bottom:32px;
+  opacity:0;animation:fadeUp .8s .3s forwards;
+}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:#4f4;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.hero h1{
+  font-size:clamp(2.8rem,8vw,5.5rem);font-weight:800;
+  line-height:1.05;margin-bottom:24px;
+  background:linear-gradient(180deg,#fff 0%,#999 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  opacity:0;animation:fadeUp .8s .5s forwards;
+}
+.hero p{
+  font-size:clamp(1rem,2vw,1.2rem);color:var(--text2);
+  max-width:560px;margin:0 auto 40px;
+  opacity:0;animation:fadeUp .8s .7s forwards;
+}
+.hero-buttons{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+  opacity:0;animation:fadeUp .8s .9s forwards;
+}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+.hero-badge,.hero h1,.hero p,.hero-buttons{transform:translateY(30px)}
+
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 32px;border-radius:50px;font-size:.85rem;
+  letter-spacing:1.5px;text-transform:uppercase;font-weight:600;
+  cursor:pointer;transition:var(--transition);position:relative;overflow:hidden;
+  border:none;
+}
+.btn::before{
+  content:'';position:absolute;top:50%;left:50%;
+  width:0;height:0;border-radius:50%;
+  background:rgba(255,255,255,.1);
+  transition:.5s;transform:translate(-50%,-50%);
+}
+.btn:hover::before{width:400px;height:400px}
+.btn:active{transform:scale(.97)}
+
+.btn-primary{background:#fff;color:#111}
+.btn-primary:hover{background:#e0e0e0;transform:translateY(-2px);box-shadow:0 8px 30px rgba(255,255,255,.1)}
+
+.btn-secondary{background:transparent;color:#fff;border:1px solid var(--border)}
+.btn-secondary:hover{border-color:#666;background:rgba(255,255,255,.04);transform:translateY(-2px)}
+
+.btn-ghost{background:rgba(255,255,255,.05);color:var(--text2);border:1px solid transparent}
+.btn-ghost:hover{color:#fff;background:rgba(255,255,255,.08);border-color:var(--border)}
+
+.hero-scroll{
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:var(--text3);font-size:.7rem;letter-spacing:2px;text-transform:uppercase;
+  animation:fadeUp .8s 1.2s forwards;opacity:0;
+}
+.scroll-line{width:1px;height:40px;background:linear-gradient(var(--text3),transparent);animation:scrollPulse 2s infinite}
+@keyframes scrollPulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* ===== FEATURES ===== */
+.features-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
+  gap:24px;margin-top:60px;
+}
+.feature-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);
+  padding:40px 32px;position:relative;overflow:hidden;
+  transition:var(--transition);cursor:default;
+  opacity:0;transform:translateY(40px);
+}
+.feature-card.revealed{opacity:1;transform:translateY(0)}
+.feature-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);
+  opacity:0;transition:var(--transition);
+}
+.feature-card:hover{
+  border-color:#444;transform:translateY(-4px);
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.feature-card:hover::before{opacity:1}
+.feature-card .icon{
+  width:48px;height:48px;border-radius:10px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:20px;font-size:1.2rem;
+  transition:var(--transition);
+}
+.feature-card:hover .icon{background:rgba(255,255,255,.08);border-color:#555;transform:scale(1.05)}
+.feature-card h3{font-size:1.15rem;font-weight:600;color:#fff;margin-bottom:10px}
+.feature-card p{font-size:.9rem;color:var(--text2);line-height:1.7}
+.feature-card .tag{
+  display:inline-block;margin-top:16px;padding:4px 12px;
+  border-radius:20px;font-size:.7rem;letter-spacing:1px;
+  text-transform:uppercase;background:rgba(255,255,255,.05);
+  color:var(--text3);border:1px solid var(--border);
+}
+
+/* ===== SHOWCASE / PREVIEW ===== */
+.showcase{background:var(--bg2);position:relative;overflow:hidden}
+.showcase::before{
+  content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);
+  width:800px;height:400px;
+  background:radial-gradient(ellipse,rgba(80,80,80,.1),transparent);
+}
+.showcase-window{
+  margin-top:60px;background:var(--bg);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  opacity:0;transform:translateY(40px);transition:var(--transition) .2s;
+  box-shadow:0 40px 80px rgba(0,0,0,.4);
+}
+.showcase-window.revealed{opacity:1;transform:translateY(0)}
+.window-bar{
+  display:flex;align-items:center;gap:8px;padding:14px 20px;
+  background:var(--bg3);border-bottom:1px solid var(--border);
+}
+.window-dot{width:12px;height:12px;border-radius:50%;transition:var(--transition)}
+.window-dot:nth-child(1){background:#ff5f57}
+.window-dot:nth-child(2){background:#febc2e}
+.window-dot:nth-child(3){background:#28c840}
+.window-dot:hover{transform:scale(1.3);filter:brightness(1.2)}
+.window-title{
+  flex:1;text-align:center;font-size:.75rem;
+  color:var(--text3);letter-spacing:1px;
+}
+.window-body{padding:40px;min-height:400px;position:relative}
+
+/* Timeline Editor Mock */
+.timeline-editor{display:flex;flex-direction:column;gap:16px}
+.timeline-toolbar{
+  display:flex;gap:8px;padding:12px 16px;
+  background:var(--bg3);border-radius:8px;
+  border:1px solid var(--border);align-items:center;flex-wrap:wrap;
+}
+.tl-btn{
+  padding:6px 14px;border-radius:6px;font-size:.75rem;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--text2);cursor:pointer;transition:var(--transition);
+  letter-spacing:.5px;
+}
+.tl-btn:hover{background:var(--surface2);color:#fff;border-color:#555;transform:translateY(-1px)}
+.tl-btn.active{background:rgba(255,255,255,.1);color:#fff;border-color:#555}
+.tl-sep{width:1px;height:20px;background:var(--border)}
+
+.timeline-tracks{display:flex;flex-direction:column;gap:6px}
+.track{
+  display:flex;align-items:center;gap:12px;padding:8px 12px;
+  background:var(--bg3);border-radius:6px;border:1px solid var(--border);
+  transition:var(--transition);
+}
+.track:hover{border-color:#444}
+.track-label{
+  font-size:.7rem;letter-spacing:1px;text-transform:uppercase;
+  color:var(--text3);width:60px;flex-shrink:0;
+}
+.track-clips{flex:1;height:32px;position:relative;border-radius:4px;overflow:hidden;background:var(--bg)}
+.clip{
+  position:absolute;height:100%;border-radius:4px;
+  transition:var(--transition);cursor:pointer;
+}
+.clip:hover{filter:brightness(1.3);transform:scaleY(1.1)}
+.clip-v1{left:5%;width:30%;background:linear-gradient(90deg,#555,#666)}
+.clip-v2{left:40%;width:25%;background:linear-gradient(90deg,#555,#666)}
+.clip-v3{left:70%;width:20%;background:linear-gradient(90deg,#555,#666)}
+.clip-a1{left:8%;width:35%;background:linear-gradient(90deg,#3a5a3a,#4a7a4a)}
+.clip-a2{left:50%;width:40%;background:linear-gradient(90deg,#3a5a3a,#4a7a4a)}
+.clip-e1{left:2%;width:20%;background:linear-gradient(90deg,#5a3a5a,#7a4a7a)}
+.clip-e2{left:30%;width:15%;background:linear-gradient(90deg,#5a3a5a,#7a4a7a)}
+.clip-e3{left:55%;width:35%;background:linear-gradient(90deg,#5a3a5a,#7a4a7a)}
+.clip-t1{left:10%;width:80%;background:linear-gradient(90deg,#5a5a3a,#7a7a4a)}
+
+.playhead{
+  position:absolute;top:0;left:35%;width:2px;height:100%;
+  background:#fff;z-index:5;pointer-events:none;
+  animation:playheadMove 8s ease-in-out infinite;
+}
+@keyframes playheadMove{0%,100%{left:0}50%{left:95%}}
+
+/* ===== STATS ===== */
+.stats-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:24px;
+  margin-top:60px;
+}
+.stat{
+  text-align:center;padding:32px 20px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius);transition:var(--transition);
+  opacity:0;transform:translateY(30px);
+}
+.stat.revealed{opacity:1;transform:translateY(0)}
+.stat:hover{border-color:#444;transform:translateY(-4px)}
+.stat-number{
+  font-size:2.5rem;font-weight:800;
+  background:linear-gradient(180deg,#fff,#888);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:4px;
+}
+.stat-label{font-size:.8rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+
+/* ===== PRICING ===== */
+.pricing{background:var(--bg2)}
+.pricing-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:24px;margin-top:60px;
+}
+.price-card{
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);
+  padding:40px 32px;position:relative;overflow:hidden;
+  transition:var(--transition);
+  opacity:0;transform:translateY(40px);
+}
+.price-card.revealed{opacity:1;transform:translateY(0)}
+.price-card:hover{border-color:#444;transform:translateY(-4px)}
+.price-card.featured{border-color:#555}
+.price-card.featured::before{
+  content:'POPULAR';position:absolute;top:16px;right:-30px;
+  background:#fff;color:#111;font-size:.6rem;font-weight:700;
+  padding:4px 40px;letter-spacing:2px;transform:rotate(45deg);
+}
+.price-tier{font-size:.8rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:16px}
+.price-amount{font-size:3rem;font-weight:800;color:#fff;margin-bottom:4px}
+.price-amount span{font-size:1rem;font-weight:400;color:var(--text3)}
+.price-desc{font-size:.9rem;color:var(--text2);margin-bottom:24px}
+.price-features{margin-bottom:32px}
+.price-features li{
+  padding:8px 0;font-size:.9rem;color:var(--text2);
+  display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid rgba(255,255,255,.03);
+}
+.price-features li::before{content:'>';color:var(--text3);font-family:monospace;font-size:.8rem}
+.price-card .btn{width:100%;justify-content:center}
+
+/* ===== CODE SECTION ===== */
+.code-section{position:relative;overflow:hidden}
+.code-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:40px;
+  margin-top:60px;align-items:center;
+}
+.code-block{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;opacity:0;transform:translateX(-40px);transition:var(--transition) .2s;
+}
+.code-block.revealed{opacity:1;transform:translateX(0)}
+.code-header{
+  display:flex;align-items:center;gap:8px;padding:12px 16px;
+  background:var(--bg4);border-bottom:1px solid var(--border);
+  font-size:.75rem;color:var(--text3);
+}
+.code-header .lang{
+  margin-left:auto;padding:2px 10px;border-radius:4px;
+  background:rgba(255,255,255,.05);letter-spacing:1px;text-transform:uppercase;
+}
+.code-body{padding:24px;font-family:'Cascadia Code','Fira Code',monospace;font-size:.82rem;line-height:1.8;overflow-x:auto}
+.code-body .kw{color:#c586c0}
+.code-body .type{color:#4ec9b0}
+.code-body .str{color:#ce9178}
+.code-body .fn{color:#dcdcaa}
+.code-body .num{color:#b5cea8}
+.code-body .cm{color:#6a9955}
+.code-body .op{color:#d4d4d4}
+.code-body .ln{color:#555;user-select:none;margin-right:16px}
+
+.code-info{
+  opacity:0;transform:translateX(40px);transition:var(--transition) .3s;
+}
+.code-info.revealed{opacity:1;transform:translateX(0)}
+.code-info h3{font-size:1.8rem;font-weight:700;color:#fff;margin-bottom:16px}
+.code-info p{color:var(--text2);margin-bottom:24px;line-height:1.8}
+.code-info ul{margin-bottom:32px}
+.code-info li{
+  padding:10px 0;color:var(--text2);font-size:.9rem;
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid rgba(255,255,255,.04);
+}
+.code-info li::before{content:'//';color:var(--text3);font-family:monospace}
+
+/* ===== TESTIMONIALS ===== */
+.testimonials{background:var(--bg2)}
+.testimonial-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:24px;margin-top:60px;
+}
+.testimonial{
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);
+  padding:32px;transition:var(--transition);
+  opacity:0;transform:translateY(30px);
+}
+.testimonial.revealed{opacity:1;transform:translateY(0)}
+.testimonial:hover{border-color:#444;transform:translateY(-4px)}
+.testimonial .quote{font-size:.95rem;color:var(--text2);line-height:1.8;margin-bottom:20px;font-style:italic}
+.testimonial .author{display:flex;align-items:center;gap:12px}
+.testimonial .avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,#444,#666);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:700;color:#fff;
+}
+.testimonial .name{font-size:.85rem;font-weight:600;color:#fff}
+.testimonial .role{font-size:.75rem;color:var(--text3)}
+
+/* ===== CONTACT ===== */
+.contact-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:60px;
+  margin-top:60px;
+}
+.contact-form{
+  display:flex;flex-direction:column;gap:16px;
+  opacity:0;transform:translateY(30px);transition:var(--transition) .2s;
+}
+.contact-form.revealed{opacity:1;transform:translateY(0)}
+.form-group{position:relative}
+.form-group label{
+  display:block;font-size:.75rem;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:8px;
+}
+.form-group input,.form-group textarea{
+  width:100%;padding:14px 18px;background:var(--bg3);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-size:.9rem;font-family:inherit;
+  transition:var(--transition);resize:vertical;
+}
+.form-group input:focus,.form-group textarea:focus{
+  outline:none;border-color:#555;background:var(--bg4);
+  box-shadow:0 0 0 3px rgba(255,255,255,.03);
+}
+.form-group textarea{min-height:120px}
+
+.contact-info-side{
+  opacity:0;transform:translateY(30px);transition:var(--transition) .3s;
+}
+.contact-info-side.revealed{opacity:1;transform:translateY(0)}
+.contact-info-side h3{font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:16px}
+.contact-info-side>p{color:var(--text2);margin-bottom:32px;line-height:1.8}
+.contact-item{
+  display:flex;align-items:flex-start;gap:16px;
+  padding:16px 0;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.contact-item .ci-icon{
+  width:40px;height:40px;border-radius:8px;flex-shrink:0;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.9rem;transition:var(--transition);
+}
+.contact-item:hover .ci-icon{background:rgba(255,255,255,.08);border-color:#555}
+.contact-item .ci-label{font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
+.contact-item .ci-value{font-size:.9rem;color:var(--text);margin-top:2px}
+
+/* ===== FOOTER ===== */
+.footer{
+  padding:60px 0 30px;border-top:1px solid var(--border);
+  background:var(--bg);
+}
+.footer-top{
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;
+  margin-bottom:60px;
+}
+.footer-brand p{color:var(--text2);font-size:.9rem;margin-top:12px;max-width:300px;line-height:1.7}
+.footer-col h4{
+  font-size:.75rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text3);margin-bottom:16px;
+}
+.footer-col a{
+  display:block;padding:4px 0;font-size:.9rem;color:var(--text2);
+  transition:color var(--transition);
+}
+.footer-col a:hover{color:#fff}
+.footer-bottom{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-top:30px;border-top:1px solid var(--border);
+  font-size:.8rem;color:var(--text3);
+}
+.footer-socials{display:flex;gap:12px}
+.footer-socials a{
+  width:36px;height:36px;border-radius:8px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;color:var(--text2);transition:var(--transition);
+}
+.footer-socials a:hover{background:rgba(255,255,255,.08);color:#fff;border-color:#555;transform:translateY(-2px)}
+
+/* ===== NOTIFICATION TOAST ===== */
+.toast{
+  position:fixed;bottom:30px;right:30px;z-index:9999;
+  padding:16px 24px;background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;
+  color:#fff;font-size:.85rem;
+  transform:translateY(100px);opacity:0;
+  transition:var(--transition);pointer-events:none;
+  box-shadow:0 10px 40px rgba(0,0,0,.3);
+}
+.toast.show{transform:translateY(0);opacity:1;pointer-events:auto}
+
+/* ===== CURSOR GLOW ===== */
+.cursor-glow{
+  position:fixed;width:300px;height:300px;border-radius:50%;
+  pointer-events:none;z-index:0;
+  background:radial-gradient(circle,rgba(255,255,255,.02),transparent 70%);
+  transform:translate(-50%,-50%);
+  transition:left .3s ease-out,top .3s ease-out;
+}
+
+/* ===== MOBILE NAV ===== */
+.mobile-overlay{
+  position:fixed;inset:0;z-index:999;
+  background:rgba(13,13,13,.95);backdrop-filter:blur(20px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+  opacity:0;pointer-events:none;transition:var(--transition);
+}
+.mobile-overlay.open{opacity:1;pointer-events:auto}
+.mobile-overlay a{
+  font-size:1.5rem;font-weight:600;color:var(--text2);
+  transition:var(--transition);
+}
+.mobile-overlay a:hover{color:#fff}
+.mobile-close{
+  position:absolute;top:20px;right:24px;
+  font-size:2rem;color:var(--text2);cursor:pointer;
+  transition:var(--transition);background:none;border:none;
+}
+.mobile-close:hover{color:#fff;transform:rotate(90deg)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .hero h1{font-size:clamp(2rem,7vw,3.5rem)}
+  .features-grid{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .code-grid{grid-template-columns:1fr}
+  .contact-grid{grid-template-columns:1fr}
+  .footer-top{grid-template-columns:1fr 1fr}
+  .pricing-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .stats-row{grid-template-columns:1fr}
+  .footer-top{grid-template-columns:1fr}
+  .hero-buttons{flex-direction:column;align-items:center}
+}
+
+/* ===== CODE VIEWER MODAL ===== */
+.code-modal-overlay{
+  position:fixed;inset:0;z-index:10001;
+  background:rgba(0,0,0,.85);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:var(--transition);
+}
+.code-modal-overlay.open{opacity:1;pointer-events:auto}
+.code-modal{
+  width:90vw;max-width:1000px;height:85vh;
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateY(30px) scale(.97);transition:var(--transition);
+  box-shadow:0 40px 100px rgba(0,0,0,.6);
+}
+.code-modal-overlay.open .code-modal{transform:translateY(0) scale(1)}
+.code-modal-header{
+  display:flex;align-items:center;gap:12px;padding:16px 24px;
+  background:var(--bg3);border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.code-modal-header .window-dot{width:12px;height:12px;border-radius:50%}
+.code-modal-header .cm-title{
+  flex:1;font-size:.8rem;letter-spacing:1px;color:var(--text3);text-align:center;
+}
+.code-modal-header .cm-actions{display:flex;gap:8px}
+.cm-action-btn{
+  padding:6px 14px;border-radius:6px;font-size:.72rem;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--text2);cursor:pointer;transition:var(--transition);
+  letter-spacing:.5px;text-transform:uppercase;
+}
+.cm-action-btn:hover{background:var(--surface2);color:#fff;border-color:#555}
+.cm-action-btn.copied{background:rgba(40,200,64,.15);color:#28c840;border-color:#28c840}
+.cm-close{
+  width:32px;height:32px;border-radius:8px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  color:var(--text2);font-size:1.1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--transition);
+}
+.cm-close:hover{background:rgba(255,87,87,.15);color:#ff5f57;border-color:#ff5f57}
+.code-modal-body{
+  flex:1;overflow:auto;padding:0;
+}
+.code-modal-body pre{
+  margin:0;padding:24px;
+  font-family:'Cascadia Code','Fira Code','Consolas',monospace;
+  font-size:.78rem;line-height:1.75;color:var(--text);
+  white-space:pre;tab-size:2;
+}
+.code-modal-body .line-num{
+  display:inline-block;width:45px;text-align:right;
+  margin-right:16px;color:#444;user-select:none;
+}
+.code-modal-footer{
+  padding:12px 24px;background:var(--bg3);border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.72rem;color:var(--text3);letter-spacing:.5px;flex-shrink:0;
+}
+
+/* ===== SEE CODES FAB ===== */
+.fab-code{
+  position:fixed;bottom:30px;left:30px;z-index:9998;
+  padding:14px 24px;border-radius:50px;
+  background:rgba(255,255,255,.06);border:1px solid var(--border);
+  color:var(--text2);font-size:.75rem;letter-spacing:1.5px;
+  text-transform:uppercase;font-weight:600;cursor:pointer;
+  transition:var(--transition);backdrop-filter:blur(10px);
+  display:flex;align-items:center;gap:8px;
+}
+.fab-code:hover{
+  background:rgba(255,255,255,.12);color:#fff;border-color:#555;
+  transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.3);
+}
+.fab-code .fab-icon{font-size:1rem}
+
+/* ===== LOADING ===== */
+.loader{
+  position:fixed;inset:0;z-index:10000;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  transition:opacity .5s,visibility .5s;
+}
+.loader.hidden{opacity:0;visibility:hidden}
+.loader-bar{width:200px;height:2px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.loader-bar-inner{width:0;height:100%;background:#fff;border-radius:2px;transition:width 1s ease-out}
+.loader-text{
+  font-size:.7rem;letter-spacing:4px;text-transform:uppercase;color:var(--text3);
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div class="loader" id="loader">
+  <div style="font-size:1.2rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#fff">HYPERION STUDIO</div>
+  <div class="loader-bar"><div class="loader-bar-inner" id="loaderBar"></div></div>
+  <div class="loader-text">Initializing</div>
+</div>
+
+<!-- CURSOR GLOW -->
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+  <div class="container">
+    <a href="#" class="logo"><span>HYPERION STUDIO</span></a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#showcase">Preview</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#tech">Tech</a>
+      <a href="#contact">Contact</a>
+      <a href="#" onclick="openCodeViewer();return false" style="color:#28c840">Source Code</a>
+      <button class="nav-cta" onclick="scrollTo('#pricing')">Get Started</button>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMobileNav()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE NAV -->
+<div class="mobile-overlay" id="mobileNav">
+  <button class="mobile-close" onclick="toggleMobileNav()">&times;</button>
+  <a href="#features" onclick="toggleMobileNav()">Features</a>
+  <a href="#showcase" onclick="toggleMobileNav()">Preview</a>
+  <a href="#pricing" onclick="toggleMobileNav()">Pricing</a>
+  <a href="#tech" onclick="toggleMobileNav()">Tech</a>
+  <a href="#contact" onclick="toggleMobileNav()">Contact</a>
+  <a href="#" onclick="toggleMobileNav();openCodeViewer();return false" style="color:#28c840">Source Code</a>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-particles" id="particles"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> Now Available — v3.0 Release</div>
+    <h1>Edit Without<br>Boundaries</h1>
+    <p>Professional-grade video editing powered by cutting-edge rendering technology. Create cinematic masterpieces with Hyperion Studio.</p>
+    <div class="hero-buttons">
+      <button class="btn btn-primary" onclick="showToast('Download starting...')">Download Free</button>
+      <button class="btn btn-secondary" onclick="scrollTo('#showcase')">See It In Action</button>
+      <button class="btn btn-ghost" onclick="scrollTo('#features')">Explore Features</button>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-label">Capabilities</div>
+    <div class="section-title">Built for Professionals</div>
+    <div class="section-desc">Every tool you need to bring your creative vision to life, engineered for performance and precision.</div>
+    <div class="features-grid">
+      <div class="feature-card" data-reveal>
+        <div class="icon">&#9881;</div>
+        <h3>GPU-Accelerated Rendering</h3>
+        <p>Harness the full power of modern GPUs with our CUDA and Vulkan-based rendering pipeline. Export 4K at 60fps in real-time.</p>
+        <span class="tag">Performance</span>
+      </div>
+      <div class="feature-card" data-reveal>
+        <div class="icon">&#9733;</div>
+        <h3>AI-Powered Color Grading</h3>
+        <p>Intelligent color correction that analyzes your footage and applies cinematic LUTs automatically. Fine-tune with precision controls.</p>
+        <span class="tag">AI Engine</span>
+      </div>
+      <div class="feature-card" data-reveal>
+        <div class="icon">&#9836;</div>
+        <h3>Advanced Audio Suite</h3>
+        <p>Multi-track audio mixing with real-time effects, noise reduction, and AI-powered audio ducking for seamless voiceover integration.</p>
+        <span class="tag">Audio</span>
+      </div>
+      <div class="feature-card" data-reveal>
+        <div class="icon">&#10070;</div>
+        <h3>Motion Graphics Engine</h3>
+        <p>Create stunning titles, lower thirds, and transitions with the built-in motion design toolkit. Keyframe everything with bezier curves.</p>
+        <span class="tag">Motion</span>
+      </div>
+      <div class="feature-card" data-reveal>
+        <div class="icon">&#9878;</div>
+        <h3>Multi-Camera Editing</h3>
+        <p>Sync and switch between unlimited camera angles in real-time. Auto-sync via audio waveform or timecode for instant multicam workflows.</p>
+        <span class="tag">Workflow</span>
+      </div>
+      <div class="feature-card" data-reveal>
+        <div class="icon">&#10697;</div>
+        <h3>Plugin Ecosystem</h3>
+        <p>Extend functionality with C++ and Python plugins. Access hundreds of community-built effects, transitions, and workflow automations.</p>
+        <span class="tag">Extensible</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SHOWCASE -->
+<section class="section showcase" id="showcase">
+  <div class="container">
+    <div class="section-label">Interface</div>
+    <div class="section-title">Powerful Timeline Editor</div>
+    <div class="section-desc">A workspace designed for speed. Drag, cut, and arrange with surgical precision.</div>
+    <div class="showcase-window" data-reveal>
+      <div class="window-bar">
+        <div class="window-dot"></div>
+        <div class="window-dot"></div>
+        <div class="window-dot"></div>
+        <span class="window-title">Hyperion Studio — Project: Untitled-1</span>
+      </div>
+      <div class="window-body">
+        <div class="timeline-editor">
+          <div class="timeline-toolbar">
+            <button class="tl-btn active" onclick="this.classList.toggle('active')">&#9654; Play</button>
+            <button class="tl-btn" onclick="tlBtnClick(this)">&#9646;&#9646; Pause</button>
+            <button class="tl-btn" onclick="tlBtnClick(this)">&#9724; Stop</button>
+            <div class="tl-sep"></div>
+            <button class="tl-btn" onclick="tlBtnClick(this)">&#9986; Cut</button>
+            <button class="tl-btn" onclick="tlBtnClick(this)">&#128270; Trim</button>
+            <button class="tl-btn" onclick="tlBtnClick(this)">&#10227; Ripple</button>
+            <div class="tl-sep"></div>
+            <button class="tl-btn" onclick="showToast('Snap enabled')">Snap: ON</button>
+            <button class="tl-btn" onclick="showToast('Magnetic timeline enabled')">Magnetic</button>
+            <div class="tl-sep"></div>
+            <button class="tl-btn" onclick="showToast('Zoom: 100%')">Zoom 100%</button>
+            <button class="tl-btn" onclick="showToast('Rendering preview...')">Render</button>
+          </div>
+          <div class="timeline-tracks" style="position:relative">
+            <div class="playhead"></div>
+            <div class="track">
+              <span class="track-label">Video 1</span>
+              <div class="track-clips">
+                <div class="clip clip-v1" onclick="showToast('Clip: intro_sequence.mp4')"></div>
+                <div class="clip clip-v2" onclick="showToast('Clip: main_footage.mp4')"></div>
+                <div class="clip clip-v3" onclick="showToast('Clip: outro.mp4')"></div>
+              </div>
+            </div>
+            <div class="track">
+              <span class="track-label">Audio</span>
+              <div class="track-clips">
+                <div class="clip clip-a1" onclick="showToast('Clip: voiceover.wav')"></div>
+                <div class="clip clip-a2" onclick="showToast('Clip: soundtrack.mp3')"></div>
+              </div>
+            </div>
+            <div class="track">
+              <span class="track-label">Effects</span>
+              <div class="track-clips">
+                <div class="clip clip-e1" onclick="showToast('Effect: Fade In')"></div>
+                <div class="clip clip-e2" onclick="showToast('Effect: Color Shift')"></div>
+                <div class="clip clip-e3" onclick="showToast('Effect: Cinematic Bars')"></div>
+              </div>
+            </div>
+            <div class="track">
+              <span class="track-label">Titles</span>
+              <div class="track-clips">
+                <div class="clip clip-t1" onclick="showToast('Title: Main Title Sequence')"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="section" id="stats">
+  <div class="container">
+    <div class="stats-row">
+      <div class="stat" data-reveal>
+        <div class="stat-number" data-count="50">0</div>
+        <div class="stat-label">FPS 4K Playback</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="stat-number" data-count="200">0</div>
+        <div class="stat-label">Built-in Effects</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="stat-number" data-count="12">0</div>
+        <div class="stat-label">Export Formats</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="stat-number" data-count="85000">0</div>
+        <div class="stat-label">Active Users</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section pricing" id="pricing">
+  <div class="container">
+    <div class="section-label">Plans</div>
+    <div class="section-title">Choose Your Edition</div>
+    <div class="section-desc">From hobbyist to Hollywood — there's a plan built for your workflow.</div>
+    <div class="pricing-grid">
+      <div class="price-card" data-reveal>
+        <div class="price-tier">Starter</div>
+        <div class="price-amount">Free<span></span></div>
+        <div class="price-desc">Everything you need to get started with professional editing.</div>
+        <ul class="price-features">
+          <li>1080p Export</li>
+          <li>50+ Effects & Transitions</li>
+          <li>3 Audio Tracks</li>
+          <li>Community Support</li>
+          <li>Basic Color Grading</li>
+        </ul>
+        <button class="btn btn-secondary" onclick="showToast('Downloading Starter edition...')">Download Free</button>
+      </div>
+      <div class="price-card featured" data-reveal>
+        <div class="price-tier">Professional</div>
+        <div class="price-amount">$19<span>/mo</span></div>
+        <div class="price-desc">Full power for serious creators and content producers.</div>
+        <ul class="price-features">
+          <li>4K 60fps Export</li>
+          <li>200+ Effects & Transitions</li>
+          <li>Unlimited Audio Tracks</li>
+          <li>AI Color Grading</li>
+          <li>Motion Graphics Engine</li>
+          <li>Priority Support</li>
+        </ul>
+        <button class="btn btn-primary" onclick="showToast('Redirecting to checkout...')">Start Free Trial</button>
+      </div>
+      <div class="price-card" data-reveal>
+        <div class="price-tier">Enterprise</div>
+        <div class="price-amount">$49<span>/mo</span></div>
+        <div class="price-desc">For studios and teams requiring maximum performance.</div>
+        <ul class="price-features">
+          <li>8K HDR Export</li>
+          <li>Full Plugin SDK Access</li>
+          <li>Team Collaboration</li>
+          <li>Dedicated GPU Rendering</li>
+          <li>Custom Branding</li>
+          <li>24/7 Dedicated Support</li>
+        </ul>
+        <button class="btn btn-secondary" onclick="showToast('Contacting sales team...')">Contact Sales</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CODE / TECH -->
+<section class="section code-section" id="tech">
+  <div class="container">
+    <div class="section-label">Under the Hood</div>
+    <div class="section-title">Built with C++</div>
+    <div class="section-desc">High-performance native code at the core. Zero compromises on speed.</div>
+    <div class="code-grid">
+      <div class="code-block" data-reveal>
+        <div class="code-header">
+          <div class="window-dot" style="width:8px;height:8px"></div>
+          <div class="window-dot" style="width:8px;height:8px"></div>
+          <div class="window-dot" style="width:8px;height:8px"></div>
+          <span class="lang">C++</span>
+        </div>
+        <div class="code-body">
+<span class="ln"> 1</span><span class="cm">// Hyperion Render Engine — Core Pipeline</span>
+<span class="ln"> 2</span><span class="kw">#include</span> <span class="str">&lt;hyperion/engine.hpp&gt;</span>
+<span class="ln"> 3</span><span class="kw">#include</span> <span class="str">&lt;hyperion/gpu/vulkan.hpp&gt;</span>
+<span class="ln"> 4</span>
+<span class="ln"> 5</span><span class="kw">namespace</span> <span class="type">hyperion</span> {
+<span class="ln"> 6</span>
+<span class="ln"> 7</span><span class="kw">class</span> <span class="type">RenderPipeline</span> {
+<span class="ln"> 8</span><span class="kw">public</span>:
+<span class="ln"> 9</span>  <span class="kw">void</span> <span class="fn">initialize</span>(<span class="type">GPUContext</span>&amp; ctx) {
+<span class="ln">10</span>    m_device = ctx.<span class="fn">acquireDevice</span>();
+<span class="ln">11</span>    m_swapchain.<span class="fn">create</span>(m_device, {
+<span class="ln">12</span>      .format = <span class="type">Format</span>::RGBA16F,
+<span class="ln">13</span>      .colorSpace = <span class="type">ColorSpace</span>::HDR10,
+<span class="ln">14</span>      .presentMode = <span class="type">PresentMode</span>::Mailbox
+<span class="ln">15</span>    });
+<span class="ln">16</span>  }
+<span class="ln">17</span>
+<span class="ln">18</span>  <span class="kw">auto</span> <span class="fn">render</span>(<span class="type">Timeline</span>&amp; tl) -&gt; <span class="type">Frame</span> {
+<span class="ln">19</span>    <span class="kw">auto</span> cmd = m_device.<span class="fn">beginFrame</span>();
+<span class="ln">20</span>    <span class="kw">for</span> (<span class="kw">auto</span>&amp; track : tl.<span class="fn">tracks</span>()) {
+<span class="ln">21</span>      <span class="fn">compositeLayer</span>(cmd, track);
+<span class="ln">22</span>    }
+<span class="ln">23</span>    <span class="kw">return</span> cmd.<span class="fn">submit</span>();
+<span class="ln">24</span>  }
+<span class="ln">25</span>};
+<span class="ln">26</span>
+<span class="ln">27</span>} <span class="cm">// namespace hyperion</span>
+        </div>
+      </div>
+      <div class="code-info" data-reveal>
+        <h3>Native Performance, No Limits</h3>
+        <p>Hyperion Studio is built from the ground up in C++ with a custom Vulkan-based rendering engine. Every frame is processed on the GPU for blazing-fast real-time playback and export.</p>
+        <ul>
+          <li>Custom Vulkan render pipeline with compute shaders</li>
+          <li>Zero-copy memory architecture for minimal latency</li>
+          <li>SIMD-optimized audio processing engine</li>
+          <li>Lock-free multi-threaded timeline engine</li>
+          <li>Cross-platform: Windows, macOS, Linux</li>
+        </ul>
+        <button class="btn btn-secondary" onclick="showToast('Opening documentation...')">View Documentation</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section testimonials" id="testimonials">
+  <div class="container">
+    <div class="section-label">Community</div>
+    <div class="section-title">Trusted by Creators</div>
+    <div class="section-desc">See what professionals are saying about Hyperion Studio.</div>
+    <div class="testimonial-grid">
+      <div class="testimonial" data-reveal>
+        <div class="quote">"Hyperion Studio completely transformed my editing workflow. The GPU-accelerated timeline is insanely fast — I can scrub through 4K footage like it's nothing."</div>
+        <div class="author">
+          <div class="avatar">MK</div>
+          <div><div class="name">Marcus Klein</div><div class="role">Filmmaker & YouTuber</div></div>
+        </div>
+      </div>
+      <div class="testimonial" data-reveal>
+        <div class="quote">"The AI color grading alone is worth switching for. It saved me hours of post-production work on my last documentary. Absolutely incredible tool."</div>
+        <div class="author">
+          <div class="avatar">SR</div>
+          <div><div class="name">Sofia Reyes</div><div class="role">Documentary Director</div></div>
+        </div>
+      </div>
+      <div class="testimonial" data-reveal>
+        <div class="quote">"As a motion designer, the keyframe system in Hyperion is the best I've used. Smooth bezier curves, expressions support, and real-time preview. Chef's kiss."</div>
+        <div class="author">
+          <div class="avatar">JT</div>
+          <div><div class="name">James Torres</div><div class="role">Motion Designer</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="section" id="contact">
+  <div class="container">
+    <div class="section-label">Get in Touch</div>
+    <div class="section-title">Contact Us</div>
+    <div class="section-desc">Have questions, feedback, or need support? We'd love to hear from you.</div>
+    <div class="contact-grid">
+      <form class="contact-form" data-reveal onsubmit="handleSubmit(event)">
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" placeholder="John Doe" required>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" placeholder="john@example.com" required>
+        </div>
+        <div class="form-group">
+          <label>Subject</label>
+          <input type="text" placeholder="How can we help?">
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea placeholder="Tell us about your project or question..."></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Send Message</button>
+      </form>
+      <div class="contact-info-side" data-reveal>
+        <h3>Let's Connect</h3>
+        <p>Whether you're a solo creator or a production studio, our team is here to support your creative journey. Reach out anytime.</p>
+        <div class="contact-item">
+          <div class="ci-icon">@</div>
+          <div>
+            <div class="ci-label">Email</div>
+            <div class="ci-value">dadichoda240@gmail.com</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon">&#9741;</div>
+          <div>
+            <div class="ci-label">Support Hours</div>
+            <div class="ci-value">Mon — Fri, 9:00 AM — 6:00 PM EST</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon">&#9873;</div>
+          <div>
+            <div class="ci-label">Headquarters</div>
+            <div class="ci-value">Remote-First — Worldwide</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon">&#10070;</div>
+          <div>
+            <div class="ci-label">Response Time</div>
+            <div class="ci-value">Usually within 24 hours</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEE CODES FAB -->
+<button class="fab-code" onclick="openCodeViewer()">
+  <span class="fab-icon">&lt;/&gt;</span> See Codes
+</button>
+
+<!-- CODE VIEWER MODAL -->
+<div class="code-modal-overlay" id="codeModal">
+  <div class="code-modal">
+    <div class="code-modal-header">
+      <div class="window-dot" style="background:#ff5f57"></div>
+      <div class="window-dot" style="background:#febc2e"></div>
+      <div class="window-dot" style="background:#28c840"></div>
+      <span class="cm-title">index.html — Full Source Code</span>
+      <div class="cm-actions">
+        <button class="cm-action-btn" onclick="copySourceCode(this)">Copy Code</button>
+        <button class="cm-action-btn" onclick="downloadSourceCode()">Download</button>
+      </div>
+      <button class="cm-close" onclick="closeCodeViewer()">&times;</button>
+    </div>
+    <div class="code-modal-body">
+      <pre id="codeContent"></pre>
+    </div>
+    <div class="code-modal-footer">
+      <span id="codeLineCount">0 lines</span>
+      <span>HTML / CSS / JavaScript</span>
+      <span>Hyperion Studio &copy; 2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#" class="logo"><span>HYPERION STUDIO</span></a>
+        <p>Professional video editing software built for creators who refuse to compromise. Powered by C++ and Vulkan.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#showcase">Preview</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#" onclick="showToast('Changelog opening...')">Changelog</a>
+        <a href="#" onclick="showToast('Roadmap coming soon...')">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="#" onclick="showToast('Opening docs...')">Documentation</a>
+        <a href="#tech">API Reference</a>
+        <a href="#" onclick="showToast('Opening tutorials...')">Tutorials</a>
+        <a href="#" onclick="showToast('Opening community...')">Community</a>
+        <a href="#" onclick="showToast('Opening blog...')">Blog</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#" onclick="showToast('About page loading...')">About</a>
+        <a href="#contact">Contact</a>
+        <a href="#" onclick="showToast('Careers page loading...')">Careers</a>
+        <a href="#" onclick="showToast('Opening privacy policy...')">Privacy</a>
+        <a href="#" onclick="showToast('Opening terms...')">Terms</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Hyperion Studio. All rights reserved.</span>
+      <div class="footer-socials">
+        <a href="#" onclick="showToast('Opening GitHub...')" title="GitHub">GH</a>
+        <a href="#" onclick="showToast('Opening Twitter...')" title="Twitter">X</a>
+        <a href="#" onclick="showToast('Opening Discord...')" title="Discord">DC</a>
+        <a href="#" onclick="showToast('Opening YouTube...')" title="YouTube">YT</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ===== LOADER =====
+window.addEventListener('load', () => {
+  const bar = document.getElementById('loaderBar');
+  bar.style.width = '100%';
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 1200);
+});
+
+// ===== PARTICLES =====
+(function(){
+  const c = document.getElementById('particles');
+  for(let i = 0; i < 30; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random()*100 + '%';
+    p.style.animationDuration = (6 + Math.random()*10) + 's';
+    p.style.animationDelay = Math.random()*8 + 's';
+    p.style.width = p.style.height = (1 + Math.random()*2) + 'px';
+    c.appendChild(p);
+  }
+})();
+
+// ===== CURSOR GLOW =====
+document.addEventListener('mousemove', e => {
+  const g = document.getElementById('cursorGlow');
+  g.style.left = e.clientX + 'px';
+  g.style.top = e.clientY + 'px';
+});
+
+// ===== NAVBAR SCROLL =====
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// ===== SCROLL REVEAL =====
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('revealed'); });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('[data-reveal], .section-label, .section-title, .section-desc, .stat, .contact-form, .contact-info-side').forEach(el => {
+  revealObserver.observe(el);
+});
+
+// ===== COUNT ANIMATION =====
+const countObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(!e.isIntersecting) return;
+    const el = e.target;
+    const target = +el.dataset.count;
+    const duration = 2000;
+    const start = performance.now();
+    const animate = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.floor(eased * target).toLocaleString() + (target >= 1000 ? '+' : '');
+      if(progress < 1) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+    countObserver.unobserve(el);
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== SMOOTH SCROLL =====
+function scrollTo(sel) {
+  document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ===== TIMELINE BTNS =====
+function tlBtnClick(btn) {
+  btn.classList.toggle('active');
+  showToast(btn.textContent.trim() + ' toggled');
+}
+
+// ===== MOBILE NAV =====
+function toggleMobileNav() {
+  document.getElementById('mobileNav').classList.toggle('open');
+}
+
+// ===== FORM SUBMIT =====
+function handleSubmit(e) {
+  e.preventDefault();
+  showToast('Message sent! We\'ll get back to you soon.');
+  e.target.reset();
+}
+
+// ===== SMOOTH ANCHOR LINKS =====
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if(target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+  });
+});
+
+// ===== CODE VIEWER =====
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function openCodeViewer() {
+  const src = document.documentElement.outerHTML;
+  const fullSrc = '<!DOCTYPE html>\n' + src;
+  const lines = fullSrc.split('\n');
+  const numbered = lines.map((line, i) =>
+    '<span class="line-num">' + (i+1) + '</span>' + escapeHtml(line)
+  ).join('\n');
+  document.getElementById('codeContent').innerHTML = numbered;
+  document.getElementById('codeLineCount').textContent = lines.length + ' lines';
+  document.getElementById('codeModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeCodeViewer() {
+  document.getElementById('codeModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function copySourceCode(btn) {
+  const src = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  navigator.clipboard.writeText(src).then(() => {
+    btn.classList.add('copied');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = 'Copy Code'; }, 2000);
+  });
+}
+
+function downloadSourceCode() {
+  const src = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([src], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hyperion-studio.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Source code downloaded!');
+}
+
+document.getElementById('codeModal').addEventListener('click', function(e) {
+  if(e.target === this) closeCodeViewer();
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeCodeViewer(); });
+</script>
+</body>
+</html>
